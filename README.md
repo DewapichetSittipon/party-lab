@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Party Lab — Rules Hub
+
+Web app สำหรับค้นหาและดูกฎเกมปาร์ตี้ ออกแบบด้วย theme "Neon Alchemist" (dark mode + glassmorphism + neon glow) รองรับทั้งภาษาไทยและอังกฤษ
+
+## Features
+
+- **Game Catalog** — แสดงเกมปาร์ตี้พร้อม thumbnail, difficulty chip และ metadata
+- **Smart Filter** — กรองตาม difficulty, จำนวนผู้เล่น และระยะเวลา — state sync กับ URL params (shareable link)
+- **Game Rules Detail** — แสดงกฎแบบ step-by-step พร้อม notes และ warnings
+- **Bilingual** — สลับภาษา TH / EN ได้ทันที
+- **Skeleton Loading** — loading state ทุก page
+
+## Tech Stack
+
+| Category | Library |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Styling | Tailwind CSS v4 |
+| State | Zustand v5 |
+| Icons | Lucide React |
+| Fonts | Lexend · Inter · JetBrains Mono |
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3001
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Commands
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run dev        # dev server (port 3001)
+npm run build      # production build
+npm run lint       # ESLint
+npm run typecheck  # tsc --noEmit
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Learn More
+```
+app/
+├── page.tsx                 # / — Home (hero + game catalog)
+├── filter/page.tsx          # /filter — Filter sidebar + results
+├── games/[slug]/page.tsx    # /games/[slug] — Game rules detail
+├── layout.tsx               # Root layout + fonts
+└── globals.css              # Tailwind + design tokens
 
-To learn more about Next.js, take a look at the following resources:
+components/                  # Shared UI components
+data/                        # Static game data (TH + EN)
+hooks/                       # Custom React hooks
+locales/                     # i18n strings (th.ts, en.ts)
+stores/                      # Zustand stores (filter, locale, theme)
+types/                       # TypeScript types (ALL types live here)
+utils/                       # Pure utility functions
+public/games/                # Game thumbnail images
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Routes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Route | Description |
+|---|---|
+| `/` | Home — hero search + game catalog grid |
+| `/filter` | Filter — sidebar + filtered game results |
+| `/games/[slug]` | Game detail — full rules view |
 
-## Deploy on Vercel
+## Design System
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Theme: **Neon Alchemist** — dark background + glassmorphism cards + neon accent glow
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Token | Value | Usage |
+|---|---|---|
+| `surface` | `#11131c` | Base background |
+| `primary` | `#ecb2ff` | Electric Purple — primary accent |
+| `secondary` | `#d3fbff` | Cyan — secondary accent |
+| `tertiary` | `#94db00` | Lime Green — easy difficulty |
+| `on-surface` | `#e1e1ef` | Primary text |
+
+**Difficulty colors:** Easy = Lime · Medium = Cyan · Hard = Purple
+
+## Domain Model
+
+```
+Game
+├── slug: string              # URL identifier (e.g. "werewolf")
+├── name, description, image
+├── difficulty: "easy" | "medium" | "hard"
+├── playerCount: { min, max }
+├── duration: number          # minutes
+├── tags: string[]
+├── minAge: number
+└── sections: { setup?, gameplay? }  →  Step[]
+
+Step
+├── text, note, warning
+└── subSteps: SubStep[]       # max 1 level deep
+```
+
+## Filter Logic
+
+- **Within type:** OR — เลือก Easy + Medium = แสดงทั้งสองระดับ
+- **Across types:** AND — difficulty AND playerCount AND duration
+- **Player count:** overlap — `game.min ≤ filter.max AND game.max ≥ filter.min`
+- **State:** URL params → Zustand → URL (bidirectional sync)
